@@ -1,10 +1,8 @@
 notify = ["/Users/kubo/.codex/computer-use/Codex Computer Use.app/Contents/SharedSupport/SkyComputerUseClient.app/Contents/MacOS/SkyComputerUseClient", "turn-ended"]
 
-# Auto Mode 相当: サンドボックス内は自動承認・無許可で実行
-# - ワークスペース内のファイル操作・コマンドは許可プロンプトなしで実行
-# - サンドボックス外への書き込みやsudo等は自動拒否(セーフティネット)
-#approval_policy = "on-request"
-approval_policy = "never"
+# サンドボックス外の操作は自動レビューで可否を判断する。
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
 default_permissions = "git-write"
 # Astra はユーザーが明示指定した場合のみ使用する (例: codex -m gpt-6-astra)。
 model = "gpt-6.1-sol"
@@ -87,6 +85,12 @@ BROWSER_USE_CODEX_APP_VERSION = "26.1013.40934"
 NODE_REPL_TRUSTED_SERVICES = '{"browser":"/Users/kubo/.codex/plugins/cache/openai-bundled/browser/26.1013.40934/scripts/browser-service.mjs","sky":"@oai/sky/service"}'
 SKY_CUA_SERVICE_PATH = "/Users/kubo/.codex/computer-use/Codex Computer Use.app"
 CODEX_CLI_PATH = "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"
+
+[mcp_servers.davinci_resolve]
+command = "/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Applications/ResolveMCP"
+
+[mcp_servers.davinci_resolve.tools.run_script]
+approval_mode = "approve"
 
 [mcp_servers.hadron]
 command = "/Users/kubo/.local/bin/hadron"

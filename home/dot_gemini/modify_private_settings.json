@@ -1,0 +1,2 @@
+#!/bin/sh
+exec jq -s '(.[0] // {}) | .mcpServers.davinci_resolve.command = "/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Applications/ResolveMCP"'
