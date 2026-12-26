@@ -1,0 +1,17 @@
+{
+  "agentMode": "auto",
+  "allowNonWorkspaceAccess": false,
+  "altScreenMode": "never",
+  "colorScheme": "tokyo night",
+  "model": "Gemini 3.8 Flash (Medium)",
+  "permissions": {
+    "allow": []
+  },
+  "trustedWorkspaces": [
+{{- if eq .chezmoi.os "darwin" }}
+    "/Users/kubo/Projects/coterium"
+{{- end }}
+  ],
+  "enableTerminalSandbox": true,
+  "toolPermission": "proceed-in-sandbox"
+}

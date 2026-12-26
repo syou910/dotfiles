@@ -1,0 +1,12 @@
+Include config.local
+
+Host github github.com
+  HostName github.com
+{{- if eq .chezmoi.os "darwin" }}
+  AddKeysToAgent yes
+  UseKeychain yes
+{{- else if eq .chezmoi.os "linux" }}
+  AddKeysToAgent yes
+{{- end }}
+  IdentityFile ~/.ssh/github
+  User git

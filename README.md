@@ -1,6 +1,6 @@
 # dotfiles
 
-[chezmoi](https://www.chezmoi.io/) で管理している macOS の設定ファイルです。
+[chezmoi](https://www.chezmoi.io/) で管理している macOS / Windows / Linux 向けの設定ファイルです。
 
 ## 管理対象
 
@@ -11,12 +11,16 @@
 | `~/.config/opencode/tui.json` | OpenCode キーバインド |
 | `~/.colima/default/colima.yaml` | Colima の VM 設定 |
 | `~/.gemini/antigravity-cli/settings.json` | Antigravity CLI の実行モード・権限設定 |
-| `~/.gitconfig` | git 設定 (delta 連携) |
-| `~/.ssh/config` | SSH 設定 |
+| `~/.gitconfig` | git 設定 (delta 連携・OS 別 credential helper) |
+| `~/.ssh/config` | SSH 設定 (`Include config.local` + OS 別オプション) |
+| `~/AutoHotKey/mackeybind.ahk` | AutoHotkey v2 キーバインド (Windows のみ) |
+| `~/Documents/PowerShell/Microsoft.PowerShell_profile.ps1` | PowerShell 7 プロファイル (Windows のみ) |
+| `~/AppData/Roaming/GitHub CLI/config.yml` | GitHub CLI 設定 (Windows のみ) |
+| `~/AppData/Roaming/Zed/themes/` | Zed テーマ (Windows のみ) |
 
 ## セットアップ
 
-新規マシンでは [bootstrap リポジトリ](https://github.com/syou910/bootstrap) の `setup.sh` が
+新規マシンでは [bootstrap リポジトリ](https://github.com/syou910/bootstrap) の `setup.sh`（macOS / Linux）または `setup.ps1`（Windows）が
 本リポジトリを含めすべて復元します。
 
 ## 使い方

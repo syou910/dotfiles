@@ -1,0 +1,6 @@
+# GitHub CLI config for Windows (managed by chezmoi)
+# Auth info lives in hosts.yml (unmanaged)
+git_protocol: ssh
+prompt: enabled
+pager:
+version: "1"

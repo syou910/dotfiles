@@ -1,0 +1,26 @@
+{{ if ne .chezmoi.os "darwin" }}
+.colima/
+.config/ghostty/
+.docker/
+.gemini/settings.json
+{{ end }}
+
+{{ if eq .chezmoi.os "windows" }}
+.config/fish/
+.config/tmux/
+.config/hadron/
+.config/gh/
+.config/ghro/
+.config/zed/
+.local/
+{{ end }}
+
+{{ if ne .chezmoi.os "windows" }}
+AutoHotKey/
+Documents/PowerShell/
+OneDrive/
+AppData/
+.config/powershell/
+{{ else if not (stat (joinPath .chezmoi.homeDir "OneDrive/Documents")) }}
+OneDrive/
+{{ end }}
