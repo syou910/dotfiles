@@ -14,7 +14,8 @@
 | `~/.gitconfig` | git 設定 (delta 連携・OS 別 credential helper) |
 | `~/.ssh/config` | SSH 設定 (`Include config.local` + OS 別オプション) |
 | `~/AutoHotKey/mackeybind.ahk` | AutoHotkey v2 キーバインド (Windows のみ) |
-| `~/Documents/PowerShell/Microsoft.PowerShell_profile.ps1` | PowerShell 7 プロファイル (Windows のみ) |
+| `~/Documents/PowerShell/Microsoft.PowerShell_profile.ps1` | PowerShell 7 プロファイル (pure 風 Iceberg プロンプト, Windows のみ) |
+| `~/AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json` | Windows Terminal 設定 (Iceberg + JetBrains Mono, Windows のみ) |
 | `~/AppData/Roaming/GitHub CLI/config.yml` | GitHub CLI 設定 (Windows のみ) |
 | `~/AppData/Roaming/Zed/themes/` | Zed テーマ (Windows のみ) |
 
