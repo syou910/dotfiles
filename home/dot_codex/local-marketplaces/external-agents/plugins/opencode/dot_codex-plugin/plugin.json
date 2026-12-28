@@ -1,0 +1,17 @@
+{
+  "name": "opencode",
+  "version": "0.3.0",
+  "description": "Ask OpenCode to review changes, investigate and fix problems, or perform a scoped task from Codex.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "OpenCode",
+    "shortDescription": "Review and delegate work to OpenCode",
+    "defaultPrompt": [
+      "Use $opencode:review to review my changes",
+      "Use $opencode:rescue to investigate and fix this problem",
+      "Use $opencode:task for this task",
+      "Use $opencode:adversarial-review to challenge this design",
+      "Use $opencode:research to gather source evidence"
+    ]
+  }
+}

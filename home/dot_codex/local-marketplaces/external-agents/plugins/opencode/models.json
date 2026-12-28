@@ -1,0 +1,15 @@
+{
+  "backend": "opencode",
+  "profiles": {
+    "light": "opencode-go/mimo-v2.6-flash",
+    "standard": "opencode-go/deepseek-v4.1-flash",
+    "advanced": "opencode-go/deepseek-v4-pro"
+  },
+  "modes": {
+    "review": "standard",
+    "adversarial-review": "advanced",
+    "implement": "standard",
+    "research": "light",
+    "task": "standard"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "agy",
+  "version": "0.3.0",
+  "description": "Ask Gemini through Antigravity CLI to review changes, investigate and fix problems, or perform a scoped task from Codex.",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Antigravity",
+    "shortDescription": "Review and delegate work to agy",
+    "defaultPrompt": [
+      "Use $agy:review to review my changes",
+      "Use $agy:rescue to investigate and fix this problem",
+      "Use $agy:task for this task",
+      "Use $agy:adversarial-review to challenge this design",
+      "Use $agy:research to gather source evidence"
+    ]
+  }
+}
