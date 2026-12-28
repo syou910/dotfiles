@@ -2,6 +2,12 @@
 [Console]::InputEncoding  = [System.Text.UTF8Encoding]::new($false)
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 
+# PowerShell discovers ghro.ps1 here, including when PATHEXT omits .PS1.
+$ghroBin = Join-Path $PSScriptRoot 'bin'
+if (($env:PATH -split [System.IO.Path]::PathSeparator) -notcontains $ghroBin) {
+    $env:PATH = $ghroBin + [System.IO.Path]::PathSeparator + $env:PATH
+}
+
 # Let our pure prompt render Python virtualenv instead of venv's activate.ps1
 $env:VIRTUAL_ENV_DISABLE_PROMPT = '1'
 

@@ -5,10 +5,14 @@ TOKEN_FILE="${HOME}/.config/ghro/token"
 if [ ! -r "$TOKEN_FILE" ]; then
   echo "ghro: missing token file: $TOKEN_FILE" >&2
   echo "Create a fine-grained read-only PAT and run:" >&2
-  echo "  pbpaste > ~/.config/ghro/token && chmod 600 ~/.config/ghro/token" >&2
+  echo "  Save it in $TOKEN_FILE with mode 600." >&2
   exit 1
 fi
-export GH_TOKEN
-GH_TOKEN="$(cat "$TOKEN_FILE")"
+GH_TOKEN="$(cat "$TOKEN_FILE")" || exit 1
+case "$GH_TOKEN" in
+  ''|*[[:space:]]*) echo "ghro: invalid read-only token file" >&2; exit 1 ;;
+esac
+unset GITHUB_TOKEN GH_ENTERPRISE_TOKEN GITHUB_ENTERPRISE_TOKEN
+export GH_TOKEN GH_HOST=github.com GH_PROMPT_DISABLED=1
 export GH_CONFIG_DIR="${HOME}/.config/ghro"
 exec gh "$@"
