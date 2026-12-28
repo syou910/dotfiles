@@ -1,50 +1,102 @@
 # dotfiles
 
-[chezmoi](https://www.chezmoi.io/) で管理している macOS / Windows / Linux 向けの設定ファイルです。
+[chezmoi](https://www.chezmoi.io/) で macOS・Windows・Linux の設定を管理します。
+管理対象は [home/.chezmoiignore](home/.chezmoiignore) と各テンプレートの OS 分岐で決まります。
 
-## 管理対象
+## OS 別の管理対象
 
-| パス | 内容 |
+| 対象 | 設定 |
 |---|---|
-| `~/.config/fish/` | fish シェル設定 (pure プロンプト + Iceberg 配色) |
-| `~/.config/ghostty/config` | Ghostty ターミナル設定 |
-| `~/.config/opencode/tui.json` | OpenCode キーバインド |
-| `~/.colima/default/colima.yaml` | Colima の VM 設定 |
-| `~/.gemini/antigravity-cli/settings.json` | Antigravity CLI の実行モード・権限設定 |
-| `~/.gitconfig` | git 設定 (delta 連携・OS 別 credential helper) |
-| `~/.ssh/config` | SSH 設定 (`Include config.local` + OS 別オプション) |
-| `~/AutoHotKey/mackeybind.ahk` | AutoHotkey v2 キーバインド (Windows のみ) |
-| `~/Documents/PowerShell/Microsoft.PowerShell_profile.ps1` | PowerShell 7 プロファイル (pure 風 Iceberg プロンプト, Windows のみ) |
-| `~/AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState/settings.json` | Windows Terminal 設定 (Iceberg + JetBrains Mono, Windows のみ) |
-| `~/AppData/Roaming/GitHub CLI/config.yml` | GitHub CLI 設定 (Windows のみ) |
-| `~/AppData/Roaming/Zed/themes/` | Zed テーマ (Windows のみ) |
+| 全 OS | Git、SSH、GitHub CLI、Codex、OpenCode、Antigravity CLI、Zed テーマ |
+| macOS・Linux | fish（pure / Iceberg）、tmux、Hadron、Antigravity の MCP とフック、Codex の外部エージェント |
+| macOS | Ghostty、Colima、Docker、Rex、Computer Use、Resolve MCP、Codex の RTK / Hadron フック |
+| Windows | PowerShell 7、Windows Terminal、AutoHotkey v2（`~/AutoHotKey/mackeybind.ahk`） |
 
-## セットアップ
+Git の credential helper は macOS で `osxkeychain`、Windows で `manager` を使います。
+GitHub の HTTPS URL は SSH に書き換えます。鍵は各端末で用意し、個別のホスト設定は
+`~/.ssh/config.local` に置きます。秘密鍵と `config.local` は管理対象外です。
 
-新規マシンでは [bootstrap リポジトリ](https://github.com/syou910/bootstrap) の `setup.sh`（macOS / Linux）または `setup.ps1`（Windows）が
-本リポジトリを含めすべて復元します。
+## セットアップと更新
 
-## 使い方
+[bootstrap](https://github.com/syou910/bootstrap) の `setup.sh`（macOS・Linux）または
+`setup.ps1`（Windows）でセットアップします。
+既存の環境ではソースの変更とホームへの反映を分けて確認できます。
 
 ```sh
-# 設定を編集して即時反映
-chezmoi edit ~/.config/fish/config.fish
-chezmoi apply
-
-# ソースディレクトリ (~/.local/share/chezmoi) で直接編集した場合
-chezmoi apply
-
-# 変更の確認
+chezmoi cd
+git status --short --branch
+# 未コミットの編集があれば保全してから更新
+git pull --ff-only
 chezmoi diff
-
-# 他マシンへはコミット & プッシュ後、各マシンで
-chezmoi update   # git pull + apply
+chezmoi apply
 ```
 
-## 構成
+`.chezmoiroot` が指す [home/](home/) 配下が管理元です。
+たとえば `home/dot_gitconfig.tmpl` は `~/.gitconfig` に展開されます。
+テキストの改行は `.gitattributes` で LF に統一しています。
+変更内容は `chezmoi diff <対象>` で確認し、`chezmoi apply <対象>` でファイル単位でも反映できます。
 
-`.chezmoiroot` ファイルにより、実際のファイル群は `home/` 配下に配置しています。
-ソース内のパスは chezmoi の命名規則に従います (例: `.config` → `dot_config`)。
+## Windows
+
+PowerShell 7 は `~/Documents/PowerShell/Microsoft.PowerShell_profile.ps1` から
+`~/.config/powershell/profile.ps1` を読み込みます。`~/OneDrive/Documents` が既にある場合は
+OneDrive 側にも同じ読み込み用ファイルを置きます。macOS と Linux では `~/Documents` 自体を管理しません。
+
+Windows Terminal は `~/AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/LocalState`
+がある場合だけ `settings.json` を更新します。既存のプロファイルやキー割り当てを保持し、
+既定のフォントを JetBrains Mono、配色を Iceberg にします。JSON の再出力時にコメントや書式は失われます。
+GitHub CLI の設定は `~/AppData/Roaming/GitHub CLI/`、Zed のテーマは `~/AppData/Roaming/Zed/themes/` に置きます。
+
+## GitHub の読み取り専用アクセス
+
+`ghro` は `~/.config/ghro/token` にある専用の読み取り専用 PAT で `gh` を起動します。
+権限は発行時に GitHub 側で読み取り専用に設定してください。トークンは各端末で個別に保存し、
+本人だけが読み取れるようにします（Unix ではファイルの権限を `600` に設定）。
+ファイルがない場合や空の場合は処理を中止します。書き込みには通常の `gh` を使います。
+
+macOS・Linux では `~/.local/bin/ghro`、Windows では PowerShell プロファイルが PATH に加える
+`~/.config/powershell/bin/ghro.ps1` を使います。プロファイルを読み込まない場合も直接実行できます。
+
+```powershell
+& "$HOME/.config/powershell/bin/ghro.ps1" api repos/syou910/dotfiles --jq .default_branch
+```
+
+## Codex
+
+親モデルは macOS で Astra、Windows・Linux で Sol です。
+[共通設定と OS 別設定](home/.chezmoitemplates/codex-settings.toml.tmpl) を
+[既存の config.toml](home/dot_codex/private_config.toml.tmpl) にマージします。
+プロジェクトの信頼状態、フック承認、アプリが管理するプラグインや Node REPL の設定は端末内に保持します。
+コマンドの個別許可を記録する `~/.codex/rules/default.rules` も端末ごとに管理します。
+
+macOS・Linux では [外部エージェントの導入手順](home/dot_codex/local-marketplaces/external-agents/README.md)
+に沿って必要なプラグインを登録できます。Windows では Unix のプロセス制御に依存するプラグインを配置しません。
+
+### macOS のコマンド出力
+
+Codex では `git status` などをそのまま実行します。Bash の PreToolUse フックは
+`rtk hook codex` に判定を任せ、応答が空か `{}` の場合だけ、元の入力を
+`hadron hook decide --client codex` に渡します。元の出力を確認するには
+`rtk bypass <コマンド>` で再実行します。
+
+macOS の `/usr/bin/python3`、Homebrew 版 RTK、`~/.local/bin/hadron` を使います。
+フックだけを復元するときは、次の順に実行します。
+
+```sh
+chezmoi diff -- ~/.local/bin/codex-rtk-hadron ~/.codex/hooks.json
+chezmoi apply --parent-dirs -- ~/.local/bin/codex-rtk-hadron ~/.codex/hooks.json
+python3 -B -m unittest discover -s tests -b
+```
+
+新しい Codex セッションで `/hooks` を開き、Bash の書き換えが
+`codex-rtk-hadron` 1件であることを確認します。初回は使用する各プロファイルで
+内容を確認して信頼登録します。信頼状態は端末ごとに保持します。
+Rex の SessionStart など、圧縮と無関係のフックはそのまま残ります。
+
+RTK と Hadron の個別フックを追加すると書き換えが競合します。
+配布版の `RTK.md` は編集せず、Codex の実行方針は `~/.codex/AGENTS.md` で管理します。
+`hadron doctor --check-hooks` は独自フックと `[hooks.state]` も競合候補として表示するため、
+実際の登録件数は Codex の `/hooks` で確認してください。
 
 ## Antigravity CLI の自動実行
 
@@ -54,6 +106,7 @@ chezmoi update   # git pull + apply
 `toolPermission: proceed-in-sandbox` は Auto モード以外でもサンドボックス内だけ自動実行し、
 外での実行は確認するための設定です。
 
+モデルと信頼済みワークスペースは端末の既存値を保持し、新規環境では信頼リストを空にします。
 個別コマンドの恒久許可は持たず、`permissions.allow` は空にします。
 確認時はその都度の許可を使い、具体的なブランチ名・パスを含む許可を設定へ保存しない運用にします。
 `--dangerously-skip-permissions` は使用しません。
@@ -61,3 +114,50 @@ Auto モードの安全性判定とサンドボックスは、ワークスペー
 
 仕様: [実行モードと権限](https://antigravity.google/docs/permissions)、
 [ターミナルサンドボックス](https://antigravity.google/docs/sandbox)。
+
+### macOS・Linux の Hadron 連携
+
+既存の MCP サーバと追加オプションを残し、Hadron の起動コマンドと引数を更新します。
+Hadron 0.14.0 の生成形式に合わせて、agy の PreToolUse フックと MCP を管理します。
+`~/.local/bin/hadron` が必要です。フックは `hadron hook decide --client antigravity`、
+MCP は `hadron mcp serve` を起動します。パスは chezmoi のホームディレクトリから展開します。
+
+書き換え対象は `git status`、`git status --short`、`git diff --no-ext-diff --stat` のみです。
+一致したコマンドは使い捨てチケット付きの wrap に置き換え、フックがその実行を自動承認します。
+`permissions.allow` に Hadron 全体の恒久許可は追加しません。
+対象を増やす場合も読み取りコマンドを引数まで固定し、ワイルドカードを避けてください。
+停止するには `[interop].antigravity_allow_patterns` を空配列にして反映します。
+`wrap = "yield"` は既存の他クライアントにも影響するため指定していません。
+
+次のコマンドで Hadron 関連の設定だけを復元・確認できます。
+
+```sh
+chezmoi diff -- ~/.config/hadron/config.toml ~/.gemini/config/mcp_config.json ~/.gemini/config/plugins/hadron/hooks.json ~/.gemini/config/plugins/hadron/plugin.json
+chezmoi apply --parent-dirs -- ~/.config/hadron/config.toml ~/.gemini/config/mcp_config.json ~/.gemini/config/plugins/hadron/hooks.json ~/.gemini/config/plugins/hadron/plugin.json
+agy plugin validate ~/.gemini/config/plugins/hadron --strict
+agy plugin list
+agy mcp list
+hadron doctor --check-hooks
+```
+
+`--parent-dirs` は初回導入時に必要な親ディレクトリも作成します。
+反映後は agy を再起動し、対象コマンドと Hadron MCP が利用できることを確認します。
+doctor は他クライアントの未設定も報告するため、Antigravity の検査項目を確認してください。
+Gemini CLI の設定・認証、Gemini Proxy、シェルの API 接続先は変更しません。
+この構成は agy のコマンド出力圧縮と MCP 用であり、API 通信の Proxy 圧縮は含みません。
+
+## テスト
+
+macOS・Linux では Python 3.11 以降、chezmoi、jq を使います。PowerShell 7 がある場合は
+Windows 用ラッパーのテストも実行します。各テストは一時ホームとテスト用の認証情報を使用します。
+
+```sh
+python3 -B -m unittest discover -s tests -b
+python3 -B -m unittest discover -s home/dot_codex/local-marketplaces/external-agents/tests -b
+```
+
+Windows では次のテストで一時ホームへ 2 回適用し、設定の保持と差分の有無を検証します。
+
+```powershell
+pwsh -NoProfile -File tests/windows-smoke.ps1
+```
