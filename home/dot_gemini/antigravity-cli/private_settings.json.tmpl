@@ -1,17 +1,18 @@
+{{- $path := joinPath .chezmoi.destDir ".gemini" "antigravity-cli" "settings.json" -}}
+{{- $local := dict -}}
+{{- if stat $path -}}
+  {{- $local = include $path | mustFromJson -}}
+{{- end -}}
 {
   "agentMode": "auto",
   "allowNonWorkspaceAccess": false,
   "altScreenMode": "never",
   "colorScheme": "tokyo night",
-  "model": "Gemini 3.8 Flash (Medium)",
+  "model": {{ get $local "model" | default "Gemini 3.8 Flash (Medium)" | mustToJson }},
   "permissions": {
     "allow": []
   },
-  "trustedWorkspaces": [
-{{- if eq .chezmoi.os "darwin" }}
-    "/Users/kubo/Projects/coterium"
-{{- end }}
-  ],
+  "trustedWorkspaces": {{ get $local "trustedWorkspaces" | default (list) | mustToJson }},
   "enableTerminalSandbox": true,
   "toolPermission": "proceed-in-sandbox"
 }

@@ -1,0 +1,64 @@
+#!/usr/bin/python3 -I
+"""Let a single Codex PreToolUse handler choose between RTK and Hadron."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+
+# Use the Homebrew installation, independent of the project's working directory.
+RTK = "/opt/homebrew/bin/rtk"
+if not Path(RTK).is_file():
+    RTK = "/usr/local/bin/rtk"
+HADRON = str(Path.home() / ".local/bin/hadron")
+MAX_PAYLOAD = 1 << 20  # Same limit as hadron hook decide.
+MODES = ("default", "acceptEdits", "plan", "dontAsk", "bypassPermissions")
+
+
+def route(payload: bytes) -> bytes:
+    if len(payload) > MAX_PAYLOAD:
+        return b"{}"
+    try:
+        event = json.loads(payload)
+    except (ValueError, RecursionError):
+        return b"{}"
+    if not isinstance(event, dict) or event.get("hook_event_name") != "PreToolUse":
+        return b"{}"
+    # RTK deliberately skips unrecognized Codex modes. Don't wrap them in Hadron.
+    if event.get("permission_mode") not in MODES:
+        return b"{}"
+    tool_input = event.get("tool_input")
+    if event.get("tool_name") != "Bash" or not isinstance(tool_input, dict):
+        return b"{}"
+    command = tool_input.get("command")
+    if not isinstance(command, str) or not command.strip():
+        return b"{}"
+
+    # Only an explicit no-op may pass to the next provider. Relay all decisions
+    # verbatim, including ask and deny. The command itself is never evaluated here.
+    for argv in ([RTK, "hook", "codex"], [HADRON, "hook", "decide", "--client", "codex"]):
+        try:
+            proc = subprocess.run(argv, input=payload, capture_output=True, timeout=2)
+            if proc.returncode == 2:
+                sys.stderr.write(proc.stderr.decode("utf-8", errors="replace"))
+                raise SystemExit(2)
+            if proc.returncode:
+                print(f"{argv[0]} hook exited with {proc.returncode}", file=sys.stderr)
+                return b"{}"
+            output = proc.stdout.strip()
+            if not output:
+                continue
+            decision = json.loads(output)
+            if not isinstance(decision, dict):
+                raise ValueError("expected a hook response object")
+            if decision:
+                return proc.stdout
+        except (OSError, subprocess.TimeoutExpired, ValueError, RecursionError) as error:
+            print(f"{argv[0]} hook failed ({type(error).__name__})", file=sys.stderr)
+            return b"{}"
+    return b"{}"
+
+
+if __name__ == "__main__":
+    sys.stdout.buffer.write(route(sys.stdin.buffer.read(MAX_PAYLOAD + 1)))

@@ -1,0 +1,40 @@
+#!/usr/bin/env python3
+"""Configure Hadron while preserving other Antigravity MCP settings."""
+
+import base64
+import json
+import sys
+
+
+HOME_DIR = base64.b64decode("{{ .chezmoi.homeDir | b64enc }}").decode("utf-8")
+
+
+def merge_config(raw):
+    config = json.loads(raw) if raw.strip() else {}
+    if not isinstance(config, dict):
+        raise ValueError("MCP configuration must be a JSON object")
+    servers = config.setdefault("mcpServers", {})
+    if not isinstance(servers, dict):
+        raise ValueError("mcpServers must be a JSON object")
+    hadron = servers.setdefault("hadron", {})
+    if not isinstance(hadron, dict):
+        raise ValueError("mcpServers.hadron must be a JSON object")
+    desired = {"command": HOME_DIR + "/.local/bin/hadron", "args": ["mcp", "serve"]}
+    if raw.strip() and all(hadron.get(key) == value for key, value in desired.items()):
+        return raw
+    hadron.update(desired)
+    return json.dumps(config, ensure_ascii=False, indent=2) + "\n"
+
+
+def main():
+    try:
+        result = merge_config(sys.stdin.read())
+    except (ValueError, TypeError):
+        print("Antigravity MCP configuration must contain valid JSON objects", file=sys.stderr)
+        return 1
+    sys.stdout.write(result)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

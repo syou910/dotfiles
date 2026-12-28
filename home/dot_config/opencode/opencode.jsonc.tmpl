@@ -16,7 +16,7 @@
     "hadron": {
       "type": "local",
       "command": [
-        "{{ .chezmoi.homeDir }}/.local/bin/hadron",
+        {{ printf "%s/.local/bin/hadron" .chezmoi.homeDir | mustToJson }},
         "mcp",
         "serve"
       ]

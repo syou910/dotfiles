@@ -2,6 +2,15 @@
 # 実ファイル: ~/.config/hadron/config.toml（$XDG_CONFIG_HOME 尊重）。
 # 詳細: https://github.com/anomalyco/hadron の config.example.toml
 
+[hadron]
+mode = "active"
+
+[interop]
+# yield は他フックの有無にかかわらず書き換えを止めるため指定しない。
+# 読み取りコマンドを引数固定で指定する。ワイルドカードや wrap 全体の恒久許可は使わない。
+# agy は一致したコマンドだけフックの auto_approve で実行する。
+antigravity_allow_patterns = ["git status", "git status --short", "git diff --no-ext-diff --stat"]
+
 [proxy]
 # ローカルダッシュボード（opt-in・127.0.0.1 のみ・外部リソース読込ゼロ）。
 # 有効化すると各 proxy の /dashboard を公開する（codex=8766 / opencode=8768）。

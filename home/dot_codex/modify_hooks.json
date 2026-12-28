@@ -1,0 +1,88 @@
+#!/usr/bin/python3 -I
+"""Keep one Codex command rewrite hook while preserving unrelated hooks."""
+
+import json
+from pathlib import Path
+import shlex
+import shutil
+import sys
+
+
+def merge_hooks(config, home):
+    if not isinstance(config, dict):
+        raise ValueError("hooks.json must contain a JSON object")
+    hooks = config.setdefault("hooks", {})
+    if not isinstance(hooks, dict):
+        raise ValueError("hooks must be a JSON object")
+    entries = hooks.setdefault("PreToolUse", [])
+    if not isinstance(entries, list):
+        raise ValueError("hooks.PreToolUse must be an array")
+
+    wrapper = str(home / ".local/bin/codex-rtk-hadron")
+    rtk_paths = {"rtk", shutil.which("rtk")}
+
+    def managed(hook):
+        if hook.get("type") != "command" or not isinstance(hook.get("command"), str):
+            return False
+        try:
+            args = shlex.split(hook["command"])
+        except ValueError:
+            return False
+        return (
+            args == [wrapper]
+            or args == [str(home / ".local/bin/hadron"), "hook", "decide", "--client", "codex"]
+            or (len(args) == 3 and args[0] in rtk_paths and args[1:] == ["hook", "codex"])
+        )
+
+    desired = {
+        "type": "command",
+        "command": shlex.quote(wrapper),
+        "timeout": 5,
+        "statusMessage": "RTK / Hadron で Bash 出力の圧縮を判定",
+    }
+    installed = False
+    result = []
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise ValueError("each hooks.PreToolUse entry must be a JSON object")
+        if entry.get("matcher") != "Bash":
+            result.append(entry)
+            continue
+        commands = entry.get("hooks")
+        if not isinstance(commands, list) or any(not isinstance(hook, dict) for hook in commands):
+            raise ValueError("each Bash entry must have an array of hook objects")
+        kept = []
+        changed = False
+        for hook in commands:
+            if managed(hook):
+                changed = True
+                if not installed:
+                    kept.append(desired.copy())
+                    installed = True
+            else:
+                kept.append(hook)
+        if not changed:
+            result.append(entry)
+        elif kept or set(entry) - {"matcher", "hooks"}:
+            result.append(dict(entry, hooks=kept))
+    if not installed:
+        result.append({"matcher": "Bash", "hooks": [desired]})
+    hooks["PreToolUse"] = result
+    return config
+
+
+def main():
+    try:
+        source = sys.stdin.read()
+        config = json.loads(source) if source.strip() else {}
+        config = merge_hooks(config, Path.home())
+    except (ValueError, TypeError) as error:
+        print("codex hooks: " + str(error), file=sys.stderr)
+        return 1
+    json.dump(config, sys.stdout, ensure_ascii=False, indent=2)
+    sys.stdout.write("\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
