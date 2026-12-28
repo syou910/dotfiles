@@ -118,9 +118,10 @@ Auto モードの安全性判定とサンドボックスは、ワークスペー
 ### macOS・Linux の Hadron 連携
 
 既存の MCP サーバと追加オプションを残し、Hadron の起動コマンドと引数を更新します。
-Hadron 0.14.0 の生成形式に合わせて、agy の PreToolUse フックと MCP を管理します。
+Hadron 0.16.2 の生成形式に合わせて、agy の PreToolUse フックと MCP を管理します。
 `~/.local/bin/hadron` が必要です。フックは `hadron hook decide --client antigravity`、
 MCP は `hadron mcp serve` を起動します。パスは chezmoi のホームディレクトリから展開します。
+チケット付きの実行には、同じディレクトリにある `hadron-ticketed` から `hadron` への相対リンクを使います。
 
 書き換え対象は `git status`、`git status --short`、`git diff --no-ext-diff --stat` のみです。
 一致したコマンドは使い捨てチケット付きの wrap に置き換え、フックがその実行を自動承認します。
@@ -132,8 +133,8 @@ MCP は `hadron mcp serve` を起動します。パスは chezmoi のホーム�
 次のコマンドで Hadron 関連の設定だけを復元・確認できます。
 
 ```sh
-chezmoi diff -- ~/.config/hadron/config.toml ~/.gemini/config/mcp_config.json ~/.gemini/config/plugins/hadron/hooks.json ~/.gemini/config/plugins/hadron/plugin.json
-chezmoi apply --parent-dirs -- ~/.config/hadron/config.toml ~/.gemini/config/mcp_config.json ~/.gemini/config/plugins/hadron/hooks.json ~/.gemini/config/plugins/hadron/plugin.json
+chezmoi diff -- ~/.local/bin/hadron-ticketed ~/.config/hadron/config.toml ~/.gemini/config/mcp_config.json ~/.gemini/config/plugins/hadron/hooks.json ~/.gemini/config/plugins/hadron/plugin.json
+chezmoi apply --parent-dirs -- ~/.local/bin/hadron-ticketed ~/.config/hadron/config.toml ~/.gemini/config/mcp_config.json ~/.gemini/config/plugins/hadron/hooks.json ~/.gemini/config/plugins/hadron/plugin.json
 agy plugin validate ~/.gemini/config/plugins/hadron --strict
 agy plugin list
 agy mcp list

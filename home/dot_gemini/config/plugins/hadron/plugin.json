@@ -1,5 +1,5 @@
 {
   "name": "hadron",
-  "version": "0.14.0",
+  "version": "0.16.2",
   "description": "Hadron: run_command の出力を取り込み時に圧縮する（可逆・ローカル完結）"
 }

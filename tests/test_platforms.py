@@ -81,6 +81,7 @@ class PlatformTests(unittest.TestCase):
         shared = {".codex/config.toml", ".codex/AGENTS.md", ".gitconfig", ".ssh/config"}
         mac_only = {".codex/hooks.json", ".local/bin/codex-rtk-hadron", ".config/rex/init.lua"}
         unix_only = {
+            ".local/bin/hadron-ticketed",
             ".codex/local-marketplaces/external-agents",
             ".gemini/config/mcp_config.json",
             ".gemini/config/plugins/hadron/hooks.json",
@@ -188,6 +189,7 @@ class PlatformTests(unittest.TestCase):
                 state.run("apply")
                 self.assertEqual(state.run("diff", "--use-builtin-diff"), "")
                 self.assertEqual(documents.stat().st_mode & 0o777, 0o700)
+                self.assertEqual(os.readlink(state.dest / ".local/bin/hadron-ticketed"), "hadron")
                 config = tomllib.loads(codex.read_text())
                 self.assertEqual(config["projects"]["/example"]["trust_level"], "untrusted")
                 self.assertEqual(config["mcp_servers"]["node_repl"]["command"], "app-managed")
