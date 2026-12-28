@@ -79,7 +79,12 @@ class PlatformTests(unittest.TestCase):
 
     def test_platform_specific_targets(self):
         shared = {".codex/config.toml", ".codex/AGENTS.md", ".gitconfig", ".ssh/config"}
-        mac_only = {".codex/hooks.json", ".local/bin/codex-rtk-hadron", ".config/rex/init.lua"}
+        mac_only = {
+            ".codex/hooks.json",
+            ".local/bin/codex-rtk-hadron",
+            ".config/rex/init.lua",
+            ".config/fish/functions/pyannote-audio.fish",
+        }
         unix_only = {
             ".local/bin/hadron-ticketed",
             ".codex/local-marketplaces/external-agents",

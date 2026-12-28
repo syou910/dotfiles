@@ -1,6 +1,7 @@
 {{ if ne .chezmoi.os "darwin" }}
 .codex/hooks.json
 .colima/
+.config/fish/functions/pyannote-audio.fish
 .config/ghostty/
 .config/rex/
 .docker/
