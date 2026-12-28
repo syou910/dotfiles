@@ -1,23 +1,28 @@
 {{ if ne .chezmoi.os "darwin" }}
+.codex/hooks.json
 .colima/
 .config/ghostty/
+.config/rex/
 .docker/
 .gemini/settings.json
+.local/bin/codex-rtk-hadron
 {{ end }}
 
 {{ if eq .chezmoi.os "windows" }}
+.codex/local-marketplaces/
 .config/fish/
 .config/tmux/
 .config/hadron/
 .config/gh/
 .config/ghro/
 .config/zed/
+.gemini/config/
 .local/
 {{ end }}
 
 {{ if ne .chezmoi.os "windows" }}
 AutoHotKey/
-Documents/PowerShell/
+Documents/
 OneDrive/
 AppData/
 .config/powershell/
