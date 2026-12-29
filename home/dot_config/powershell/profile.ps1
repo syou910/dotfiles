@@ -7,6 +7,18 @@ $ghroBin = Join-Path $PSScriptRoot 'bin'
 if (($env:PATH -split [System.IO.Path]::PathSeparator) -notcontains $ghroBin) {
     $env:PATH = $ghroBin + [System.IO.Path]::PathSeparator + $env:PATH
 }
+# User commands and mise shims are available even before the first prompt.
+$miseShims = if ($env:MISE_SHIMS_DIR) { $env:MISE_SHIMS_DIR }
+    elseif ($env:MISE_DATA_DIR) { Join-Path $env:MISE_DATA_DIR 'shims' }
+    elseif ($env:XDG_DATA_HOME) { Join-Path $env:XDG_DATA_HOME 'mise/shims' }
+    elseif ($env:LOCALAPPDATA) { Join-Path $env:LOCALAPPDATA 'mise/shims' }
+    else { Join-Path $HOME 'AppData/Local/mise/shims' }
+foreach ($directory in @((Join-Path $HOME '.local/bin'), $miseShims)) {
+    if ((Test-Path -LiteralPath $directory -PathType Container) -and
+        ($env:PATH -split [System.IO.Path]::PathSeparator) -notcontains $directory) {
+        $env:PATH = $directory + [System.IO.Path]::PathSeparator + $env:PATH
+    }
+}
 
 # Let our pure prompt render Python virtualenv instead of venv's activate.ps1
 $env:VIRTUAL_ENV_DISABLE_PROMPT = '1'
@@ -161,6 +173,8 @@ function script:Get-PureGitPrompt {
     return @{ Text = $sb.ToString(); Width = $width }
 }
 
+if (-not (Get-Variable -Name PurePromptInstalled -Scope Script -ErrorAction SilentlyContinue) -and
+    -not (Get-Command _mise_hook -CommandType Function -ErrorAction SilentlyContinue)) {
 function global:prompt {
     $lastOk = $?
     $savedExitCode = $global:LASTEXITCODE
@@ -249,14 +263,19 @@ function global:prompt {
 
     return "${prefix}$($line1Parts -join ' ')$($c.Reset)`n$($line2Parts -join ' ') "
 }
+$script:PurePromptInstalled = $true
+}
 
 # zoxide (cd replacement)
-if (Get-Command zoxide -ErrorAction SilentlyContinue) {
+if ((Get-Command zoxide -ErrorAction SilentlyContinue) -and
+    -not (Get-Variable -Name DotfilesZoxideInitialized -Scope Script -ErrorAction SilentlyContinue)) {
     Invoke-Expression (& { (zoxide init powershell | Out-String) })
+    $script:DotfilesZoxideInitialized = $true
 }
 
 # mise (runtime manager)
-if (Get-Command mise -ErrorAction SilentlyContinue) {
+if ((Get-Command mise -ErrorAction SilentlyContinue) -and
+    -not (Get-Command _mise_hook -CommandType Function -ErrorAction SilentlyContinue)) {
     Invoke-Expression (& { (mise activate pwsh | Out-String) })
 }
 

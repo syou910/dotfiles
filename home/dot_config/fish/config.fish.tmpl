@@ -1,66 +1,100 @@
-if status is-interactive
-    # ssh-agent
-    if not set -q SSH_AUTH_SOCK; or not ssh-add -l >/dev/null 2>&1
-        eval (ssh-agent -c) >/dev/null
+{{- $file := joinPath .chezmoi.destDir ".config" "fish" "config.fish" -}}
+{{- $previous := "" -}}
+{{- if stat $file -}}
+  {{- $previous = include $file -}}
+{{- end -}}
+# Use session PATH entries so applying dotfiles never rewrites universal variables.
+{{ if eq .chezmoi.os "darwin" -}}
+for directory in /opt/homebrew/sbin /opt/homebrew/bin
+    if test -d $directory
+        fish_add_path --path $directory
     end
-{{- if eq .chezmoi.os "darwin" }}
-    ssh-add --apple-use-keychain ~/.ssh/github 2>/dev/null
-{{- end }}
+end
+{{ end -}}
+for directory in /opt/flutter/bin "$HOME/.local/bin"
+    if test -d $directory
+        fish_add_path --path $directory
+    end
 end
 
-## XDG
-set -gx XDG_CONFIG_HOME "$HOME/.config"
+set -q XDG_CONFIG_HOME; or set -gx XDG_CONFIG_HOME "$HOME/.config"
+set -q EDITOR; or set -gx EDITOR nano
+set -q VISUAL; or set -gx VISUAL "$EDITOR"
 
-## editor
-set -gx EDITOR nano
-set -gx VISUAL nano
+if status is-interactive
+    if command -q ssh-agent; and command -q ssh-add
+        # ssh-add exits 1 for a running agent with no keys, 2 for no agent.
+        ssh-add -l >/dev/null 2>&1
+        if test $status -eq 2
+            eval (ssh-agent -c) >/dev/null
+        end
+{{- if eq .chezmoi.os "darwin" }}
+        test -f ~/.ssh/github; and ssh-add --apple-use-keychain ~/.ssh/github 2>/dev/null
+{{- end }}
+    end
 
-{{ if eq .chezmoi.os "darwin" -}}
-## Homebrew
-fish_add_path /opt/homebrew/bin /opt/homebrew/sbin
+    # Homebrew's mise-activate.fish may already have installed this hook.
+    if command -q mise; and not functions -q __mise_env_eval; and test "$MISE_FISH_AUTO_ACTIVATE" != 0
+        mise activate fish | source
+    end
+    if command -q anyenv; and not set -q __dotfiles_anyenv_initialized
+        anyenv init - fish | source
+        set -g __dotfiles_anyenv_initialized 1
+    end
+{{- if eq .chezmoi.os "darwin" }}
+    if test -f /opt/homebrew/share/autojump/autojump.fish; and not functions -q j
+        source /opt/homebrew/share/autojump/autojump.fish
+    end
+{{- end }}
+    if command -q fzf; and not set -q __dotfiles_fzf_initialized
+        fzf --fish | source
+        set -g __dotfiles_fzf_initialized 1
+    end
+    if command -q zoxide; and not functions -q __zoxide_z
+        zoxide init fish | source
+    end
+    if command -q direnv; and not functions -q __direnv_export_eval
+        direnv hook fish | source
+    end
+end
 
+# Keep mise-selected runtimes ahead of any legacy anyenv shims.
+set -l mise_shims "$HOME/.local/share/mise/shims"
+test -n "$XDG_DATA_HOME"; and set mise_shims "$XDG_DATA_HOME/mise/shims"
+test -n "$MISE_DATA_DIR"; and set mise_shims "$MISE_DATA_DIR/shims"
+test -n "$MISE_SHIMS_DIR"; and set mise_shims "$MISE_SHIMS_DIR"
+if test -d "$mise_shims"
+    fish_add_path --path --move "$mise_shims"
+end
+
+# anyenv and inherited login paths can add the same directory on every startup.
+set -l unique_path
+for directory in $PATH
+    contains -- "$directory" $unique_path; or set -a unique_path "$directory"
+end
+set -gx PATH $unique_path
+
+if command -q eza
+    alias ls 'eza'
+    alias ll 'eza -la --git'
+    alias la 'eza -a'
+    alias lt 'eza -la --git --tree'
+end
+functions -q z; and alias cd z
+command -q bat; and alias cat 'bat --paging=never'
+command -q rg; and alias grep rg
+command -q delta; and alias diff delta
+
+# Enable proxies per terminal only after starting the corresponding service.
+{{ if or (regexMatch "(?m)^alias codex 'codex --profile hadron'" $previous) (contains "set -q DOTFILES_CODEX_HADRON_PROXY; or set -g DOTFILES_CODEX_HADRON_PROXY 1" $previous) -}}
+set -q DOTFILES_CODEX_HADRON_PROXY; or set -g DOTFILES_CODEX_HADRON_PROXY 1
 {{ end -}}
-## flutter
-fish_add_path /opt/flutter/bin
-
-## pipx
-fish_add_path ~/.local/bin
-
-## anyenv
-anyenv init - fish | source
-
-{{ if eq .chezmoi.os "darwin" -}}
-## autojump
-[ -f /opt/homebrew/share/autojump/autojump.fish ]; and source /opt/homebrew/share/autojump/autojump.fish
-
+{{ if or (regexMatch "(?m)^set -gx OPENCODE_CONFIG_CONTENT.*127\\.0\\.0\\.1:8768" $previous) (contains "set -q DOTFILES_OPENCODE_HADRON_PROXY; or set -g DOTFILES_OPENCODE_HADRON_PROXY 1" $previous) -}}
+set -q DOTFILES_OPENCODE_HADRON_PROXY; or set -g DOTFILES_OPENCODE_HADRON_PROXY 1
 {{ end -}}
-## fzf
-fzf --fish | source
-
-## zoxide
-zoxide init fish | source
-
-## direnv
-direnv hook fish | source
-
-## eza
-alias ls 'eza'
-alias ll 'eza -la --git'
-alias la 'eza -a'
-alias lt 'eza -la --git --tree'
-
-## トラディショナルなコマンドの代替
-alias cd z
-alias cat 'bat --paging=never'
-alias grep rg
-alias diff delta
-
-{{ if eq .chezmoi.os "darwin" -}}
-## codex (hadron proxy 経由)
-alias codex 'codex --profile hadron'
-
-
-# >>> hadron-proxy (opencode) >>>
-set -gx OPENCODE_CONFIG_CONTENT '{"provider":{"anthropic":{"options":{"baseURL":"http://127.0.0.1:8768/v1"}}}}'
-# <<< hadron-proxy (opencode) <<<
-{{ end -}}
+if test "$DOTFILES_CODEX_HADRON_PROXY" = 1
+    alias codex 'codex --profile hadron'
+end
+if test "$DOTFILES_OPENCODE_HADRON_PROXY" = 1; and not set -q OPENCODE_CONFIG_CONTENT
+    set -gx OPENCODE_CONFIG_CONTENT '{"provider":{"anthropic":{"options":{"baseURL":"http://127.0.0.1:8768/v1"}}}}'
+end

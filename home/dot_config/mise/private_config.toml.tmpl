@@ -1,0 +1,14 @@
+{{- /* Preserve machine and project choices. Fill only missing user defaults. */ -}}
+{{- $path := joinPath .chezmoi.destDir ".config" "mise" "config.toml" -}}
+{{- $raw := "" -}}
+{{- if stat $path -}}
+  {{- $raw = include $path -}}
+{{- end -}}
+{{- $existing := fromToml $raw -}}
+{{- $defaults := dict "tools" (dict "node" "lts" "npm:@google/clasp" "latest") -}}
+{{- $merged := mustMergeOverwrite $defaults (deepCopy $existing) -}}
+{{- if deepEqual $merged $existing -}}
+  {{- $raw -}}
+{{- else -}}
+  {{- $merged | toToml -}}
+{{- end -}}
