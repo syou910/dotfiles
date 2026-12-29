@@ -1,0 +1,68 @@
+{
+  "minimap": {
+    "show": "always"
+  },
+  "base_keymap": "VSCode",
+  "ui_font_size": 16,
+  "buffer_font_size": 16,
+  "auto_install_extensions": {
+    "html": true,
+    "dart": true,
+    "flutter-snippets": true,
+    "doxygen": true,
+    "neocmake": true,
+    "ruby": true,
+    "dockerfile": true,
+    "docker-compose": true,
+    "ssh-config": true
+  },
+  "tabs": {
+    "git_status": true
+  },
+  "git": {
+    "inline_blame": {
+      "enabled": true,
+      "delay_ms": 600
+    }
+  },
+  "languages": {
+    "Ruby": {
+      "language_servers": [
+        "ruby-lsp",
+        "!solargraph",
+        "..."
+      ]
+    }
+  },
+  "jupyter": {
+    "enabled": true
+  },
+  "file_types": {
+    "JSONC": [
+      "*.code-workspace"
+    ]
+  },
+  "theme": {
+    "mode": "dark",
+    "light": "One Light",
+    "dark": "Lara Honya Night"
+  },
+  "icon_theme": {
+    "mode": "light",
+    "light": "Zed (Default)",
+    "dark": "Zed (Default)"
+  },
+  "agent_servers": {
+    "github-copilot-cli": {
+      "type": "registry"
+    },
+    "codex-acp": {
+      "type": "registry"
+    }
+  },
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false,
+    "anthropic_retention": false
+  }
+}

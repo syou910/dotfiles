@@ -1,0 +1,24 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $defaults := includeTemplate "zed/settings.json" . -}}
+{{- if not (trim .chezmoi.stdin) -}}
+  {{- $defaults -}}
+{{- else -}}
+  {{- $current := fromJsonc .chezmoi.stdin -}}
+  {{- if not (kindIs "map" $current) }}{{ fail "Zed settings must be an object" }}{{ end -}}
+  {{- $wanted := fromJsonc $defaults -}}
+  {{- /* Desktop preferences are initial values. Leave local choices in place. */ -}}
+  {{- range $key := list "theme" "icon_theme" "agent_servers" "telemetry" -}}
+    {{- if hasKey $current $key }}{{ $_ := unset $wanted $key }}{{ end -}}
+  {{- end -}}
+  {{- with (dig "file_types" "JSONC" (list) $current) -}}
+    {{- $_ := set $wanted.file_types "JSONC" (concat . $wanted.file_types.JSONC | uniq) -}}
+  {{- end -}}
+  {{- $target := mustMergeOverwrite (deepCopy $current) $wanted -}}
+  {{- $tree := parseJsonc .chezmoi.stdin -}}
+  {{- range $key, $value := $target -}}
+    {{- if not (deepEqual (index $current $key) $value) -}}
+      {{- $tree = addValueAtPathJsonc (print "/" $key) $value $tree -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if deepEqual $target $current }}{{ .chezmoi.stdin }}{{ else }}{{ $tree | formatJsonc }}{{ end -}}
+{{- end -}}

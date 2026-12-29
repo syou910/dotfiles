@@ -1,0 +1,58 @@
+[
+  {
+    "context": "Workspace",
+    "bindings": {
+      "cmd-k cmd-b": "workspace::ToggleLeftDock",
+      "cmd-t": "file_finder::Toggle",
+      "cmd-shift-r": "project_symbols::Toggle",
+      "cmd-shift-b": "task::Spawn",
+      "cmd-alt-shift-d": "debug_panel::ToggleFocus",
+      "ctrl-1": ["workspace::ActivatePane", 0],
+      "ctrl-2": ["workspace::ActivatePane", 1],
+      "ctrl-3": ["workspace::ActivatePane", 2],
+      "cmd-alt-j": "workspace::ToggleBottomDock"
+    }
+  },
+  {
+    "context": "Pane",
+    "bindings": {
+      "cmd-{": "pane::ActivatePreviousItem",
+      "cmd-}": "pane::ActivateNextItem",
+      "f4": "search::SelectNextMatch",
+      "shift-f4": "search::SelectPreviousMatch",
+      "cmd-1": ["pane::ActivateItem", 0],
+      "cmd-2": ["pane::ActivateItem", 1],
+      "cmd-3": ["pane::ActivateItem", 2],
+      "cmd-4": ["pane::ActivateItem", 3],
+      "cmd-5": ["pane::ActivateItem", 4],
+      "cmd-6": ["pane::ActivateItem", 5],
+      "cmd-7": ["pane::ActivateItem", 6],
+      "cmd-8": ["pane::ActivateItem", 7],
+      "cmd-9": ["pane::ActivateItem", 8]
+    }
+  },
+  {
+    "context": "Editor && mode == full && !menu && !agent_diff",
+    "bindings": {
+      "cmd-r": "outline::Toggle",
+      "cmd-y": "editor::Redo",
+      "cmd-shift-d": "editor::DuplicateLineDown",
+      "cmd-j": "editor::JoinLines",
+      "ctrl-shift-k": "editor::DeleteLine",
+      "cmd-ctrl-up": "editor::MoveLineUp",
+      "cmd-ctrl-down": "editor::MoveLineDown",
+      "ctrl-shift-up": ["editor::AddSelectionAbove", {"skip_soft_wrap": false}],
+      "ctrl-shift-down": ["editor::AddSelectionBelow", {"skip_soft_wrap": false}],
+      "cmd-shift-l": "editor::SplitSelectionIntoLines",
+      "ctrl-cmd-g": "editor::SelectAllMatches",
+      "alt-cmd-down": "editor::GoToDefinition",
+      "cmd-k cmd-u": "editor::ConvertToUpperCase",
+      "cmd-k cmd-l": "editor::ConvertToLowerCase",
+      "cmd-k cmd-0": "editor::UnfoldAll",
+      "cmd-k cmd-up": "pane::SplitRight",
+      "cmd-alt-/": ["editor::ToggleComments", {"advance_downwards": false, "comment_empty_lines": false}],
+      "cmd-k n": ["editor::GoToDiagnostic", {"severity": {"min": "hint", "max": "error"}}],
+      "cmd-k p": ["editor::GoToPreviousDiagnostic", {"severity": {"min": "hint", "max": "error"}}]
+    }
+  }
+]

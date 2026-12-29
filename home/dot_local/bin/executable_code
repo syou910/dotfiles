@@ -1,0 +1,36 @@
+#!/bin/bash
+# dotfiles: Zed launcher
+# Open files in Zed using the VS Code CLI options used in this environment.
+# Keep this compatible with the macOS system Bash 3.2.
+args=()
+while (( $# )); do
+    case "$1" in
+        -r|--reuse-window) args+=(--existing) ;;
+        -n|--new-window) args+=(--new) ;;
+        -g|--goto)
+            if (( $# < 2 )) || [[ -z "$2" || "$2" == -* ]]; then
+                echo 'code (Zed): --goto requires FILE[:LINE[:COLUMN]]' >&2
+                exit 2
+            fi
+            shift
+            args+=("$1") ;;
+        -d|--diff)
+            if (( $# < 3 )) || [[ -z "$2" || -z "$3" || "$2" == -* || "$3" == -* ]]; then
+                echo 'code (Zed): --diff requires two paths' >&2
+                exit 2
+            fi
+            args+=(--diff "$2" "$3")
+            shift 2 ;;
+        -w|--wait|-a|--add|-v|--version|-h|--help|-)
+            args+=("$1") ;;
+        --)
+            args+=("$@")
+            break ;;
+        -*)
+            printf 'code (Zed): unsupported VS Code option: %s\n' "$1" >&2
+            exit 2 ;;
+        *) args+=("$1") ;;
+    esac
+    shift
+done
+exec zed "${args[@]}"

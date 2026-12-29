@@ -1,0 +1,12 @@
+[
+  {"label": "CMake: Configure", "command": "cmake", "args": ["-S", ".", "-B", "build"], "cwd": "$ZED_WORKTREE_ROOT"},
+  {"label": "CMake: Build", "command": "cmake", "args": ["--build", "build"], "cwd": "$ZED_WORKTREE_ROOT"},
+  {"label": "CMake: Test", "command": "ctest", "args": ["--test-dir", "build", "--output-on-failure"], "cwd": "$ZED_WORKTREE_ROOT"},
+  {"label": "Flutter: Run", "command": "flutter", "args": ["run"], "cwd": "$ZED_WORKTREE_ROOT"},
+  {"label": "Flutter: Test", "command": "flutter", "args": ["test"], "cwd": "$ZED_WORKTREE_ROOT"},
+  {"label": "Flutter: Analyze", "command": "flutter", "args": ["analyze"], "cwd": "$ZED_WORKTREE_ROOT"},
+  {"label": "Dart: Run current file", "command": "dart", "args": ["run", "$ZED_FILE"], "cwd": "$ZED_WORKTREE_ROOT"},
+  {"label": "Rust: Check all targets", "command": "cargo", "args": ["check", "--all-targets"], "cwd": "$ZED_WORKTREE_ROOT"},
+  {"label": "Rust: Test workspace", "command": "cargo", "args": ["test", "--workspace"], "cwd": "$ZED_WORKTREE_ROOT"},
+  {"label": "Python: Run current file", "command": "python3", "args": ["$ZED_FILE"], "cwd": "$ZED_WORKTREE_ROOT"}
+]

@@ -1,0 +1,27 @@
+{{- /* Match an existing keymap group by context or a task by label. */ -}}
+{{- if not (trim .raw) -}}
+  {{- .defaults -}}
+{{- else -}}
+  {{- $entries := fromJsonc .raw -}}
+  {{- if not (kindIs "slice" $entries) }}{{ fail "Zed keymaps and tasks must be arrays" }}{{ end -}}
+  {{- $tree := parseJsonc .raw -}}
+  {{- $changed := false -}}
+  {{- range $item := fromJsonc .defaults -}}
+    {{- $pos := -1 -}}
+    {{- range $i, $entry := $entries -}}
+      {{- if eq (index $entry $.key) (index $item $.key) }}{{ $pos = $i }}{{ end -}}
+    {{- end -}}
+    {{- if lt $pos 0 -}}
+      {{- $tree = addValueAtPathJsonc "/-" $item $tree -}}
+      {{- $changed = true -}}
+    {{- else -}}
+      {{- $current := index $entries $pos -}}
+      {{- $target := mustMergeOverwrite (deepCopy $current) $item -}}
+      {{- if not (deepEqual $current $target) -}}
+        {{- $tree = replaceValueAtPathJsonc (print "/" $pos) $target $tree -}}
+        {{- $changed = true -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if $changed }}{{ $tree | formatJsonc }}{{ else }}{{ .raw }}{{ end -}}
+{{- end -}}

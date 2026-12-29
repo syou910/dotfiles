@@ -1,0 +1,2 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- includeTemplate "zed/merge-list.tmpl" (dict "raw" .chezmoi.stdin "defaults" (includeTemplate "zed/tasks.json" .) "key" "label") -}}

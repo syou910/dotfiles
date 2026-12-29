@@ -4,9 +4,24 @@
 .config/fish/functions/pyannote-audio.fish
 .config/ghostty/
 .config/rex/
+.config/zed/settings.json
+.config/zed/keymap.json
+.config/zed/tasks.json
 .docker/
 .gemini/settings.json
+.local/bin/code
 .local/bin/codex-rtk-hadron
+{{ else }}
+{{- /* Never take over a link, another launcher, or an existing code on PATH. */}}
+{{ $code := joinPath .chezmoi.destDir ".local/bin/code" }}
+{{ $entry := lstat $code }}
+{{ if $entry }}
+{{ if or (ne $entry.type "file") (gt (int $entry.size) 65536) (not (hasPrefix "#!/bin/bash\n# dotfiles: Zed launcher\n" (include $code))) }}
+.local/bin/code
+{{ end }}
+{{ else if lookPath "code" }}
+.local/bin/code
+{{ end }}
 {{ end }}
 
 {{ if eq .chezmoi.os "windows" }}
