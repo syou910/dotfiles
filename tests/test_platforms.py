@@ -78,23 +78,32 @@ class PlatformTests(unittest.TestCase):
             yield TargetState(Path(directory), target_os)
 
     def test_platform_specific_targets(self):
-        shared = {".codex/config.toml", ".codex/AGENTS.md", ".gitconfig", ".ssh/config"}
+        shared = {".codex/config.toml", ".codex/AGENTS.md", ".gitconfig", ".ssh/config",
+                  ".config/mise/config.toml"}
         mac_only = {
             ".codex/hooks.json",
             ".local/bin/codex-rtk-hadron",
             ".config/rex/init.lua",
             ".config/fish/functions/pyannote-audio.fish",
+            ".config/zed/settings.json",
+            ".config/zed/keymap.json",
+            ".config/zed/tasks.json",
         }
         unix_only = {
             ".local/bin/hadron-ticketed",
             ".codex/local-marketplaces/external-agents",
             ".gemini/config/mcp_config.json",
             ".gemini/config/plugins/hadron/hooks.json",
+            ".gemini/settings.json",
+            ".copilot/mcp-config.json",
         }
         windows_only = {
             "Documents/PowerShell/Microsoft.PowerShell_profile.ps1",
             ".config/powershell/profile.ps1",
             ".config/powershell/bin/ghro.ps1",
+            ".config/powershell/WindowsPreferences.psm1",
+            ".config/powershell/windows-preferences.ps1",
+            ".config/powershell/windows-preferences.psd1",
             "AppData/Roaming/GitHub CLI/config.yml",
             "AutoHotKey/mackeybind.ahk",
         }
@@ -147,7 +156,8 @@ class PlatformTests(unittest.TestCase):
                 json_paths = [".config/opencode/opencode.jsonc", ".config/opencode/tui.json",
                               ".gemini/antigravity-cli/settings.json"]
                 if target_os != "windows":
-                    json_paths += [".gemini/config/mcp_config.json", ".gemini/config/plugins/hadron/hooks.json"]
+                    json_paths += [".gemini/config/mcp_config.json", ".gemini/config/plugins/hadron/hooks.json",
+                                   ".gemini/settings.json", ".copilot/mcp-config.json"]
                 rendered = [config, state.cat(".codex/AGENTS.md"), state.cat(".gitconfig"), state.cat(".ssh/config")]
                 for path in json_paths:
                     text = state.cat(path)

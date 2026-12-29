@@ -1,7 +1,10 @@
 # Run with pwsh -NoProfile -File tests/windows-smoke.ps1 on Windows.
 # All chezmoi targets, state and credentials are disposable fixtures.
+# On Unix, -SimulateWindows exercises templates and PowerShell, not Windows itself.
+param([switch]$SimulateWindows)
 $ErrorActionPreference = 'Stop'
-if (-not $IsWindows) { throw 'This smoke test requires Windows and PowerShell 7.' }
+if (-not $IsWindows -and -not $SimulateWindows) { throw 'Run on Windows or specify -SimulateWindows for a template check.' }
+if (-not $IsWindows) { Write-Host 'Simulating Windows template data on a non-Windows host.' }
 $source = Split-Path $PSScriptRoot -Parent
 $root = Join-Path ([IO.Path]::GetTempPath()) ("dotfiles-smoke-" + [guid]::NewGuid())
 $dest = Join-Path $root 'sample home'
@@ -9,7 +12,7 @@ $terminal = 'AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3d8bbwe/Loca
 $profileName = 'Documents/PowerShell/Microsoft.PowerShell_profile.ps1'
 $settings = Join-Path $dest "$terminal/settings.json"
 $config = Join-Path $root 'chezmoi.toml'
-$override = @{chezmoi = @{homeDir = $dest}} | ConvertTo-Json -Compress
+$override = @{chezmoi = @{homeDir = $dest; os = 'windows'}} | ConvertTo-Json -Compress
 $options = @('--source', $source, '--destination', $dest, '--config', $config,
     '--cache', "$root/cache", '--persistent-state', "$root/state.db",
     '--no-tty', '--no-pager', '--color=false', '--override-data', $override)
@@ -33,7 +36,19 @@ args = ["-NoProfile", "-NonInteractive", "-File"]
     $managed = (Invoke-TestChezmoi managed) -replace '\\', '/'
     Assert-Test ($managed -notcontains "OneDrive/$profileName") 'OneDrive folder should not be created'
     Assert-Test ($managed -notcontains "$terminal/settings.json") 'Uninstalled Terminal should be ignored'
-    Assert-Test (-not ($managed -match '^\.local/|^\.config/(fish|hadron|rex)/|^\.codex/(hooks.json|local-marketplaces/|rules/)|^\.gemini/config/')) 'Unix-only or local state included'
+    Assert-Test (-not ($managed -match '^\.local/|^\.config/(fish|hadron|rex|zed)/|^\.codex/(hooks.json|local-marketplaces/|rules/)|^\.gemini/(config/|settings.json)|^\.copilot/')) 'Unix-only or local state included'
+    foreach ($name in @('WindowsPreferences.psm1', 'windows-preferences.ps1', 'windows-preferences.psd1')) {
+        Assert-Test ($managed -contains ".config/powershell/$name") "Missing preference file $name"
+    }
+    $mise = Join-Path $dest '.config/mise/config.toml'
+    $defaults = (Invoke-TestChezmoi cat $mise) -join "`n"
+    Assert-Test ($defaults -match 'node\s*=\s*[''"]lts[''"]' -and $defaults -match 'npm:@google/clasp[''"]\s*=\s*[''"]latest[''"]') 'Missing mise defaults'
+    New-Item -ItemType Directory -Path (Split-Path -Parent $mise) | Out-Null
+    @'
+[tools]
+node = "24"
+python = "3.12"
+'@ | Set-Content -LiteralPath $mise -Encoding utf8NoBOM
     New-Item -ItemType Directory -Path "$dest/OneDrive/Documents", "$dest/$terminal" | Out-Null
     @'
 {
@@ -54,19 +69,29 @@ args = ["-NoProfile", "-NonInteractive", "-File"]
     Assert-Test ($codex -match 'gpt-6.1-sol' -and $codex -notmatch 'gpt-6-astra|/Users/|/Applications/|trusted_hash') 'Incorrect Codex configuration'
     Assert-Test ((git config --file "$dest/.gitconfig" credential.helper) -eq 'manager') 'Git credential helper mismatch'
     Assert-Test ((Get-Content "$dest/.ssh/config" -Raw) -notmatch 'UseKeychain|AddKeysToAgent') 'Unexpected SSH settings'
+    $tools = Get-Content -Raw -LiteralPath $mise
+    Assert-Test ($tools -match 'node\s*=\s*[''"]24[''"]' -and $tools -match 'python\s*=\s*[''"]3\.12[''"]' -and $tools -match 'npm:@google/clasp[''"]\s*=\s*[''"]latest[''"]') 'Local mise choices changed'
     Invoke-TestChezmoi apply
     Invoke-TestChezmoi verify
     Assert-Test (-not (Invoke-TestChezmoi diff --use-builtin-diff)) 'Second apply left a diff'
-    Write-Host 'PASS Windows targets, Terminal merge, Codex, Git, SSH and second apply'
+    Write-Host 'PASS Windows targets, Terminal merge, Codex, Git, SSH, mise and second apply'
+    & (Join-Path $PSScriptRoot 'windows-preferences.ps1')
 
     # Only change HOME and command lookup inside this test process. Never start gh.
     & {
         Set-Variable HOME $dest -Scope Local -Force
+        $env:LOCALAPPDATA = Join-Path $dest 'AppData/Local'
+        $env:XDG_DATA_HOME = $env:MISE_DATA_DIR = $env:MISE_SHIMS_DIR = $null
+        $shims = Join-Path $env:LOCALAPPDATA 'mise/shims'
+        New-Item -ItemType Directory -Path $shims | Out-Null
         $testPwsh = (Get-Command pwsh -CommandType Application | Select-Object -First 1).Source
         function Get-Command {
             if ($args[0] -eq 'gh') { return [pscustomobject]@{Source = $testPwsh} }
         }
         . "$dest/$profileName"
+        $firstPath = $env:PATH
+        . "$dest/$profileName"
+        Assert-Test ($env:PATH -eq $firstPath -and ($env:PATH -split [IO.Path]::PathSeparator) -contains $shims) 'Windows mise shims or repeated PATH failed'
         $wrapper = (Microsoft.PowerShell.Core\Get-Command ghro).Source
         Assert-Test ($wrapper -eq (Join-Path $dest '.config/powershell/bin/ghro.ps1')) 'ghro not discoverable'
         New-Item -ItemType Directory "$dest/.config/ghro" | Out-Null

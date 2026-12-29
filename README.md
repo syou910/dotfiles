@@ -7,10 +7,10 @@
 
 | 対象 | 設定 |
 |---|---|
-| 全 OS | Git、SSH、GitHub CLI、Codex、OpenCode、Antigravity CLI、Zed テーマ |
-| macOS・Linux | fish（pure / Iceberg）、tmux、Hadron、Antigravity の MCP とフック、Codex の外部エージェント |
-| macOS | Ghostty、Colima、Docker、Rex、Computer Use、Resolve MCP、Codex の RTK / Hadron フック |
-| Windows | PowerShell 7、Windows Terminal、AutoHotkey v2（`~/AutoHotKey/mackeybind.ahk`） |
+| 全 OS | Git、SSH、GitHub CLI、Codex、OpenCode、Antigravity CLI、Zed テーマ、mise の既定ツール |
+| macOS・Linux | fish（pure / Iceberg）、tmux、[Hadron のクライアント設定](docs/hadron-clients.md)、Codex の外部エージェント |
+| macOS | [Zed の設定と code コマンド](docs/zed.md)、Ghostty、Colima、Docker、Rex、Computer Use、Resolve MCP、Codex の RTK / Hadron フック |
+| Windows | PowerShell 7、Windows Terminal、AutoHotkey v2（`~/AutoHotKey/mackeybind.ahk`）、[任意のユーザー設定](docs/windows-preferences.md) |
 
 Git の credential helper は macOS で `osxkeychain`、Windows で `manager` を使います。
 GitHub の HTTPS URL は SSH に書き換えます。鍵は各端末で用意し、個別のホスト設定は
@@ -36,6 +36,28 @@ chezmoi apply
 テキストの改行は `.gitattributes` で LF に統一しています。
 変更内容は `chezmoi diff <対象>` で確認し、`chezmoi apply <対象>` でファイル単位でも反映できます。
 
+## シェルと mise
+
+ツールの導入は bootstrap が担当します。[mise のユーザー設定](home/dot_config/mise/private_config.toml.tmpl) は
+`~/.config/mise/config.toml` の未指定の項目に Node.js の `lts` と `npm:@google/clasp` の `latest` を補います。
+端末で指定したバージョンや他の設定を保持し、プロジェクトの設定ファイルには触れません。
+項目を補うときは TOML を再出力するためコメントや書式が変わります。
+通常の適用でパッケージのインストールやログインシェルの変更は行いません。
+
+fish と PowerShell は存在するユーザー用ディレクトリと mise の shims をセッションの PATH に加えます。
+shims の既定は Unix で `~/.local/share/mise/shims`、Windows で `%LOCALAPPDATA%\mise\shims` です。
+Homebrew やプロファイルが既に mise を初期化していれば、そのフックを使います。
+anyenv、autojump などの旧環境は残し、利用できるときだけ初期化します。
+
+macOS のログイン時に zsh を使う端末では、既存の `~/.zprofile` で `brew shellenv` と
+`~/.local/bin` を確認してください。Prezto などが管理するリンクはそのまま使えます。
+ログインシェルを変更する場合は端末ごとに選びます。確認は新しいシェルで行います。
+
+```sh
+node --version
+clasp --version
+```
+
 ## Windows
 
 PowerShell 7 は `~/Documents/PowerShell/Microsoft.PowerShell_profile.ps1` から
@@ -46,6 +68,10 @@ Windows Terminal は `~/AppData/Local/Packages/Microsoft.WindowsTerminal_8wekyb3
 がある場合だけ `settings.json` を更新します。既存のプロファイルやキー割り当てを保持し、
 既定のフォントを JetBrains Mono、配色を Iceberg にします。JSON の再出力時にコメントや書式は失われます。
 GitHub CLI の設定は `~/AppData/Roaming/GitHub CLI/`、Zed のテーマは `~/AppData/Roaming/Zed/themes/` に置きます。
+
+表示効果やタスクバーなどの設定は `& "$HOME/.config/powershell/windows-preferences.ps1"` で変更予定を確認できます。
+通常の適用はファイルの配布までです。反映・復元と、管理者権限を要する Caps Lock と左 Ctrl の入れ替えは
+[Windows のユーザー設定](docs/windows-preferences.md) を参照してください。
 
 ## GitHub の読み取り専用アクセス
 
@@ -144,8 +170,9 @@ hadron doctor --check-hooks
 `--parent-dirs` は初回導入時に必要な親ディレクトリも作成します。
 反映後は agy を再起動し、対象コマンドと Hadron MCP が利用できることを確認します。
 doctor は他クライアントの未設定も報告するため、Antigravity の検査項目を確認してください。
-Gemini CLI の設定・認証、Gemini Proxy、シェルの API 接続先は変更しません。
-この構成は agy のコマンド出力圧縮と MCP 用であり、API 通信の Proxy 圧縮は含みません。
+上記の個別適用では Gemini CLI の設定・認証やシェルの API 接続先は変更しません。
+通常の適用では Gemini CLI と Copilot CLI にも Hadron MCP を登録します。
+既存設定の扱いと端末ごとの proxy の有効化・解除は [Hadron のクライアント設定](docs/hadron-clients.md) を参照してください。
 
 ## テスト
 
@@ -162,3 +189,6 @@ Windows では次のテストで一時ホームへ 2 回適用し、設定の保
 ```powershell
 pwsh -NoProfile -File tests/windows-smoke.ps1
 ```
+
+macOS・Linux でも PowerShell 7 から `pwsh -NoProfile -File tests/windows-smoke.ps1 -SimulateWindows` を実行できます。
+Windows 向けのテンプレートと模擬ストアを検証します。Windows 固有の挙動は標準ユーザーの Windows 環境で確認します。
