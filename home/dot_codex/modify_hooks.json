@@ -20,6 +20,7 @@ def merge_hooks(config, home):
 
     wrapper = str(home / ".local/bin/codex-rtk-hadron")
     rtk_paths = {"rtk", shutil.which("rtk")}
+    hadron_paths = {"hadron", str(home / ".local/bin/hadron"), shutil.which("hadron")}
 
     def managed(hook):
         if hook.get("type") != "command" or not isinstance(hook.get("command"), str):
@@ -30,7 +31,7 @@ def merge_hooks(config, home):
             return False
         return (
             args == [wrapper]
-            or args == [str(home / ".local/bin/hadron"), "hook", "decide", "--client", "codex"]
+            or (len(args) == 5 and args[0] in hadron_paths and args[1:] == ["hook", "decide", "--client", "codex"])
             or (len(args) == 3 and args[0] in rtk_paths and args[1:] == ["hook", "codex"])
         )
 
@@ -75,10 +76,14 @@ def main():
     try:
         source = sys.stdin.read()
         config = json.loads(source) if source.strip() else {}
+        before = json.dumps(config, ensure_ascii=False, sort_keys=True)
         config = merge_hooks(config, Path.home())
     except (ValueError, TypeError) as error:
         print("codex hooks: " + str(error), file=sys.stderr)
         return 1
+    if source.strip() and before == json.dumps(config, ensure_ascii=False, sort_keys=True):
+        sys.stdout.write(source)
+        return 0
     json.dump(config, sys.stdout, ensure_ascii=False, indent=2)
     sys.stdout.write("\n")
     return 0

@@ -1,0 +1,69 @@
+{{- /* Merge app settings and upsert one Hadron MCP registration, including aliases. */ -}}
+{{- $raw := "{}" -}}
+{{- if stat .path -}}{{- $raw = include .path -}}{{- end -}}
+{{- if not ($raw | trim) -}}{{- $raw = "{}" -}}{{- end -}}
+{{- $local := fromJsonc $raw -}}
+{{- if not (kindIs "map" $local) -}}{{- fail "client settings must be a JSON object" -}}{{- end -}}
+{{- /* Never introduce extra allow rules into a user's permission policy. */ -}}
+{{- $defaults := deepCopy .defaults -}}
+{{- if stat .path -}}{{- $_ := unset $defaults "permission" -}}{{- end -}}
+{{- $merged := mustMergeOverwrite $defaults (deepCopy $local) -}}
+{{- if .enabled -}}
+  {{- if and (hasKey $local .serverKey) (not (kindIs "map" (get $local .serverKey))) -}}
+    {{- fail "MCP servers must be a JSON object" -}}
+  {{- end -}}
+  {{- $servers := get $merged .serverKey | default dict -}}
+  {{- if not (kindIs "map" $servers) -}}{{- fail "MCP servers must be a JSON object" -}}{{- end -}}
+  {{- $name := "hadron" -}}
+  {{- if not (hasKey $servers $name) -}}
+    {{- range $candidate, $server := $servers -}}
+      {{- if and (eq $name "hadron") (kindIs "map" $server) -}}
+        {{- $command := get $server "command" -}}
+        {{- $args := get $server "args" | default list -}}
+        {{- if kindIs "slice" $command -}}
+          {{- if gt (len $command) 0 -}}
+            {{- $args = slice $command 1 -}}{{- $command = first $command -}}
+          {{- else -}}{{- $command = "" -}}{{- end -}}
+        {{- end -}}
+        {{- if kindIs "string" $command -}}
+          {{- $binary := base ($command | replace "\\" "/") -}}
+          {{- if and (or (eq $binary "hadron") (eq $binary "hadron.exe")) (deepEqual $args (list "mcp" "serve")) -}}
+            {{- $name = $candidate -}}
+          {{- end -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if and (hasKey $servers $name) (not (kindIs "map" (get $servers $name))) -}}
+    {{- fail "Hadron MCP server must be a JSON object" -}}
+  {{- end -}}
+  {{- $server := get $servers $name | default dict -}}
+  {{- if not (kindIs "map" $server) -}}{{- fail "Hadron MCP server must be a JSON object" -}}{{- end -}}
+  {{- range $key, $value := .serverDefaults -}}
+    {{- if not (hasKey $server $key) -}}{{- $_ := set $server $key $value -}}{{- end -}}
+  {{- end -}}
+  {{- $server = mustMergeOverwrite $server .serverCommand -}}
+  {{- $_ := set $servers $name $server -}}
+  {{- $_ = set $merged .serverKey $servers -}}
+{{- end -}}
+{{- if .plugin -}}
+  {{- if and (hasKey $merged "plugin") (not (kindIs "slice" (get $merged "plugin"))) -}}
+    {{- fail "plugins must be a JSON array" -}}
+  {{- end -}}
+  {{- $plugins := get $merged "plugin" | default list -}}
+  {{- if not (kindIs "slice" $plugins) -}}{{- fail "plugins must be a JSON array" -}}{{- end -}}
+  {{- if not (has .plugin $plugins) -}}{{- $_ := set $merged "plugin" (append $plugins .plugin) -}}{{- end -}}
+{{- end -}}
+{{- if deepEqual $merged $local -}}
+  {{- $raw -}}
+{{- else -}}
+  {{- $patch := list -}}
+  {{- range $key, $value := $merged -}}
+    {{- if or (not (hasKey $local $key)) (not (deepEqual (get $local $key) $value)) -}}
+      {{- $keyPath := printf "/%s" ($key | replace "~" "~0" | replace "/" "~1") -}}
+      {{- $patch = append $patch (dict "op" "add" "path" $keyPath "value" $value) -}}
+    {{- end -}}
+  {{- end -}}
+  {{- $result := patchJsonc ($patch | mustToJson) (parseJsonc $raw) -}}
+  {{- if empty $local }}{{ $result | formatJsonc }}{{ else }}{{ $result }}{{ end -}}
+{{- end -}}

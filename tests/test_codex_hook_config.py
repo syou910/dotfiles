@@ -21,7 +21,7 @@ def hook(command, **kwargs):
 
 class HookConfigTests(unittest.TestCase):
     def merge(self, config):
-        with patch("shutil.which", return_value="/opt/homebrew/bin/rtk"):
+        with patch("shutil.which", side_effect=lambda name: "/opt/homebrew/bin/" + name):
             return merge_hooks(copy.deepcopy(config), HOME)
 
     def test_empty_input_creates_a_single_hook_and_is_idempotent(self):
@@ -51,6 +51,8 @@ class HookConfigTests(unittest.TestCase):
                     },
                     other_matcher,
                     {"matcher": "Bash", "hooks": [hook("rtk hook codex"), hook("/opt/homebrew/bin/rtk hook codex")]},
+                    {"matcher": "Bash", "hooks": [hook("hadron hook decide --client codex"),
+                                                  hook("/opt/homebrew/bin/hadron hook decide --client codex")]},
                     {"matcher": "Bash", "hooks": [hook("'" + WRAPPER + "'"), hook("telemetry")]},
                 ],
                 "AfterToolUse": [{"unknown": [1, 2, 3]}],
@@ -112,6 +114,14 @@ class HookConfigTests(unittest.TestCase):
             self.assertEqual(bad.returncode, 1)
             self.assertEqual(bad.stdout, "")
             self.assertIn("codex hooks:", bad.stderr)
+
+    def test_cli_preserves_bytes_when_hook_configuration_is_already_current(self):
+        initial = subprocess.run(["/usr/bin/python3", str(SCRIPT)], input="", text=True, capture_output=True)
+        self.assertEqual(initial.returncode, 0, initial.stderr)
+        formatted = json.dumps(json.loads(initial.stdout), ensure_ascii=False, indent="\t") + "\n\n"
+        result = subprocess.run(["/usr/bin/python3", str(SCRIPT)], input=formatted, text=True, capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, formatted)
 
 
 if __name__ == "__main__":

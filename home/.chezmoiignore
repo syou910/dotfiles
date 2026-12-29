@@ -8,7 +8,6 @@
 .config/zed/keymap.json
 .config/zed/tasks.json
 .docker/
-.gemini/settings.json
 .local/bin/code
 .local/bin/codex-rtk-hadron
 {{ else }}
@@ -32,7 +31,9 @@
 .config/gh/
 .config/ghro/
 .config/zed/
+.copilot/
 .gemini/config/
+.gemini/settings.json
 .local/
 {{ end }}
 

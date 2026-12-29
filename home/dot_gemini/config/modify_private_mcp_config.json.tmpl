@@ -3,6 +3,7 @@
 
 import base64
 import json
+from pathlib import PurePosixPath
 import sys
 
 
@@ -16,7 +17,18 @@ def merge_config(raw):
     servers = config.setdefault("mcpServers", {})
     if not isinstance(servers, dict):
         raise ValueError("mcpServers must be a JSON object")
-    hadron = servers.setdefault("hadron", {})
+    name = "hadron"
+    if name not in servers:
+        for candidate, server in servers.items():
+            if not isinstance(server, dict):
+                continue
+            command = server.get("command", "")
+            if (isinstance(command, str)
+                    and PurePosixPath(command.replace("\\", "/")).name in ("hadron", "hadron.exe")
+                    and server.get("args") == ["mcp", "serve"]):
+                name = candidate
+                break
+    hadron = servers.setdefault(name, {})
     if not isinstance(hadron, dict):
         raise ValueError("mcpServers.hadron must be a JSON object")
     desired = {"command": HOME_DIR + "/.local/bin/hadron", "args": ["mcp", "serve"]}

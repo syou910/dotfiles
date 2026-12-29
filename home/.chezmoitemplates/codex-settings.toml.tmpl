@@ -24,7 +24,19 @@ mode = "full"
 js_repl = false
 
 {{ if ne .chezmoi.os "windows" -}}
-[mcp_servers.hadron]
+{{- $serverName := "hadron" -}}
+{{- $servers := get .local "mcp_servers" | default dict -}}
+{{- if not (hasKey $servers "hadron") -}}
+  {{- range $name, $server := $servers -}}
+    {{- if and (eq $serverName "hadron") (kindIs "map" $server) -}}
+      {{- $binary := get $server "command" | default "" | replace "\\" "/" | base -}}
+      {{- if and (or (eq $binary "hadron") (eq $binary "hadron.exe")) (deepEqual (get $server "args") (list "mcp" "serve")) -}}
+        {{- $serverName = $name -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+{{- end }}
+[mcp_servers.{{ $serverName | toJson }}]
 command = {{ printf "%s/.local/bin/hadron" .chezmoi.homeDir | toJson }}
 args = ["mcp", "serve"]
 {{ end }}

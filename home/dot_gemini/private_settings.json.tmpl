@@ -1,0 +1,21 @@
+{{- $defaults := dict -}}
+{{- $path := joinPath .chezmoi.destDir ".gemini/settings.json" -}}
+{{- if eq .chezmoi.os "darwin" -}}
+  {{- $hasResolve := false -}}
+  {{- if stat $path -}}
+    {{- $raw := include $path -}}
+    {{- if not ($raw | trim) -}}{{- $raw = "{}" -}}{{- end -}}
+    {{- $local := $raw | fromJsonc -}}
+    {{- range $server := get $local "mcpServers" | default dict -}}
+      {{- if kindIs "map" $server -}}
+        {{- if eq (get $server "command") "/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Applications/ResolveMCP" -}}
+          {{- $hasResolve = true -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if not $hasResolve -}}
+    {{- $defaults = dict "mcpServers" (dict "davinci_resolve" (dict "command" "/Applications/DaVinci Resolve/DaVinci Resolve.app/Contents/Applications/ResolveMCP")) -}}
+  {{- end -}}
+{{- end -}}
+{{- includeTemplate "hadron-jsonc-settings.tmpl" (dict "path" $path "defaults" $defaults "enabled" true "serverKey" "mcpServers" "serverDefaults" dict "serverCommand" (dict "command" (printf "%s/.local/bin/hadron" .chezmoi.homeDir) "args" (list "mcp" "serve")) "plugin" "") -}}

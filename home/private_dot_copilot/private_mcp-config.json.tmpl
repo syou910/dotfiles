@@ -1,0 +1,1 @@
+{{- includeTemplate "hadron-jsonc-settings.tmpl" (dict "path" (joinPath .chezmoi.destDir ".copilot/mcp-config.json") "defaults" dict "enabled" true "serverKey" "mcpServers" "serverDefaults" (dict "type" "local" "tools" (list "*")) "serverCommand" (dict "command" (printf "%s/.local/bin/hadron" .chezmoi.homeDir) "args" (list "mcp" "serve")) "plugin" "") -}}
