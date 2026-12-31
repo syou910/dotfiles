@@ -1,0 +1,22 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Preserve Hadron's install markers and Codex's own Daybreak preference. */ -}}
+{{- $raw := .chezmoi.stdin -}}
+{{- $profile := fromToml $raw -}}
+{{- $provider := dig "model_providers" "hadron-codex" dict $profile -}}
+{{- $caps := get $provider "capabilities" | default dict -}}
+{{- $end := `(?m)^# <<< hadron-proxy \(codex\) <<<[ \t]*\r?$` -}}
+{{- if and (regexMatch $end $raw) (eq (get $profile "model_provider") "hadron-codex") $provider (not (hasKey $caps "cyber_access_programs")) -}}
+  {{- $header := `(?m)^[ \t]*\[\s*["']?model_providers["']?\s*\.\s*["']?hadron-codex["']?\s*\.\s*["']?capabilities["']?\s*\][^\n]*` -}}
+  {{- $inline := `(?m)^[ \t]*["']?capabilities["']?[ \t]*=[ \t]*\{` -}}
+  {{- if not (hasKey $provider "capabilities") -}}
+    {{- $raw = regexReplaceAll $end $raw "\n[model_providers.hadron-codex.capabilities]\ncyber_access_programs = true\n$0" -}}
+  {{- else if regexMatch $header $raw -}}
+    {{- $raw = regexReplaceAll $header $raw "$0\ncyber_access_programs = true" -}}
+  {{- else if eq (len (regexFindAll $inline $raw -1)) 1 -}}
+    {{- $raw = regexReplaceAll $inline $raw (printf "$0 cyber_access_programs = true%s" (ternary " " "," (empty $caps))) -}}
+  {{- end -}}
+  {{- /* Leave unfamiliar layouts untouched unless the only change is the intended key. */ -}}
+  {{- $_ := set $provider "capabilities" (set $caps "cyber_access_programs" true) -}}
+  {{- if not (deepEqual $profile (fromToml $raw)) }}{{ $raw = .chezmoi.stdin }}{{ end -}}
+{{- end -}}
+{{- $raw -}}

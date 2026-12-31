@@ -4,7 +4,7 @@
 
 | クライアント | macOS・Linux の管理対象 | Windows |
 |---|---|---|
-| Codex | `~/.codex/config.toml` の MCP。macOS は既存の RTK / Hadron 統合フックも管理 | 通常の Codex 設定を管理し、Hadron は追加しない |
+| Codex | `~/.codex/config.toml` の MCP と、導入済みの Hadron プロファイルの Daybreak 対応。macOS は RTK / Hadron 統合フックも管理 | 通常の Codex 設定を管理し、Hadron は追加しない |
 | OpenCode | `~/.config/opencode/opencode.jsonc` の MCP と `tui.json` の既定値 | ローカルの設定値を保持して既定値を補完。Hadron は追加しない |
 | Gemini CLI | `~/.gemini/settings.json` の MCP。macOS は既存の Resolve 設定も保持して既定値を補完 | 配布しない |
 | Antigravity CLI | `~/.gemini/config/mcp_config.json` の MCP、既存の Hadron PreToolUse プラグイン | 配布しない |
@@ -43,6 +43,21 @@ set -U DOTFILES_OPENCODE_HADRON_PROXY 1
 ```
 
 既存の `OPENCODE_CONFIG_CONTENT` は上書きしません。端末の親プロセスから変数を継承している場合は設定元も確認します。
+
+### Codex で Daybreak を切り替える
+
+macOS・Linux で Codex 用の proxy を導入・再インストールしたら、Hadron が生成したプロファイルに次の設定を反映します。
+
+```sh
+chezmoi diff -- ~/.codex/hadron.config.toml
+chezmoi apply -- ~/.codex/hadron.config.toml
+```
+
+新しく `codex --profile hadron` を起動し、`/model` で対応モデルを選びます。`/daybreak` を実行するたびにオンとオフが切り替わります。fish で Hadron のエイリアスが有効な場合は `codex` だけで起動できます。
+
+chezmoi は `[model_providers.hadron-codex.capabilities]` に `cyber_access_programs = true` を補います。
+これはプロバイダーが選択を受け付けることを Codex に伝える設定です。利用にはアカウントとモデルの対応が必要です。
+既存の明示値と Codex が保存した `daybreak` の選択は保持します。プロファイルがない端末では作成しません。
 
 ## 検証
 

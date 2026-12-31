@@ -23,6 +23,13 @@
 {{ end }}
 {{ end }}
 
+{{- /* Only hadron-proxy installs the optional Codex profile. Never replace a link. */}}
+{{ $profile := joinPath .chezmoi.destDir ".codex/hadron.config.toml" }}
+{{ $entry := lstat $profile }}
+{{ if or (eq .chezmoi.os "windows") (not $entry) (ne $entry.type "file") (not (hasPrefix "# >>> hadron-proxy (codex) >>>" (include $profile))) }}
+.codex/hadron.config.toml
+{{ end }}
+
 {{ if eq .chezmoi.os "windows" }}
 .codex/local-marketplaces/
 .config/fish/

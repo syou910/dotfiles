@@ -18,6 +18,7 @@ SOURCES = (
     "home/.chezmoitemplates/codex-settings.toml.tmpl",
     "home/.chezmoitemplates/hadron-jsonc-settings.tmpl",
     "home/dot_codex/private_config.toml.tmpl",
+    "home/dot_codex/modify_private_hadron.config.toml",
     "home/dot_codex/modify_hooks.json",
     "home/dot_config/opencode/opencode.jsonc.tmpl",
     "home/dot_config/opencode/tui.json.tmpl",
@@ -81,6 +82,114 @@ class HadronClientTests(unittest.TestCase):
     def state(self, target_os):
         with tempfile.TemporaryDirectory(prefix="dotfiles-hadron-") as directory:
             yield State(Path(directory), target_os)
+
+    def hadron_profile(self, daybreak=False, capabilities=""):
+        return f'''# >>> hadron-proxy (codex) >>>
+# local profile comment
+model_provider = "hadron-codex"
+model = "keep-local-model"
+daybreak = {str(daybreak).lower()}
+
+[model_providers.hadron-codex]
+name = "Hadron local proxy"
+base_url = "http://127.0.0.1:9876/backend-api/codex"
+wire_api = "responses"
+requires_openai_auth = true
+{capabilities}
+[hooks.state."local-hook"]
+trusted_hash = "sha256:fixture"
+# <<< hadron-proxy (codex) <<<
+'''
+
+    def test_existing_hadron_profile_adds_capability_and_keeps_local_settings(self):
+        for target_os in ("darwin", "linux"):
+            for daybreak in (False, True):
+                with self.subTest(os=target_os, daybreak=daybreak), self.state(target_os) as state:
+                    capabilities = '''
+[model_providers.hadron-codex.capabilities]
+external_web_access = false # keep another capability
+''' if daybreak else ""
+                    original = self.hadron_profile(daybreak, capabilities)
+                    state.write(".codex/hadron.config.toml", original)
+                    path = state.dest / ".codex/hadron.config.toml"
+                    state.run("apply")
+                    after = path.read_text()
+                    expected = tomllib.loads(original)
+                    expected["model_providers"]["hadron-codex"].setdefault(
+                        "capabilities", {},
+                    )["cyber_access_programs"] = True
+                    self.assertEqual(tomllib.loads(after), expected)
+                    for line in original.splitlines():
+                        self.assertIn(line, after)
+                    self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+                    state.run("apply")
+                    self.assertEqual(path.read_text(), after)
+                    self.assertEqual(state.run("diff", "--use-builtin-diff").stdout, "")
+
+    def test_hadron_profile_extends_existing_capability_tables_once(self):
+        for definition in (
+            '[ model_providers."hadron-codex".capabilities ] # custom\nexternal_web_access = false',
+            'capabilities = { external_web_access = false } # custom',
+            'capabilities = {} # custom',
+        ):
+            with self.subTest(definition=definition), self.state("linux") as state:
+                original = self.hadron_profile(capabilities=definition)
+                state.write(".codex/hadron.config.toml", original)
+                path = state.dest / ".codex/hadron.config.toml"
+                state.run("apply", str(path))
+                expected = tomllib.loads(original)
+                expected["model_providers"]["hadron-codex"]["capabilities"]["cyber_access_programs"] = True
+                self.assertEqual(tomllib.loads(path.read_text()), expected)
+                self.assertIn("# custom", path.read_text())
+                state.run("verify", str(path))
+
+    def test_hadron_profile_keeps_explicit_capabilities_and_daybreak_changes(self):
+        for enabled in (False, True):
+            with self.subTest(enabled=enabled), self.state("darwin") as state:
+                original = self.hadron_profile(capabilities=f'''
+[model_providers.hadron-codex.capabilities]
+cyber_access_programs = {str(enabled).lower()} # local choice
+external_web_access = false
+''')
+                state.write(".codex/hadron.config.toml", original)
+                path = state.dest / ".codex/hadron.config.toml"
+                state.run("apply")
+                self.assertEqual(path.read_text(), original)
+                updated = original.replace("daybreak = false", "daybreak = true")
+                state.write(".codex/hadron.config.toml", updated)
+                state.run("apply")
+                self.assertEqual(path.read_text(), updated)
+
+    def test_absent_hadron_profile_is_not_created(self):
+        for target_os in ("darwin", "linux", "windows"):
+            with self.subTest(os=target_os), self.state(target_os) as state:
+                state.run("apply")
+                self.assertFalse((state.dest / ".codex/hadron.config.toml").exists())
+
+    def test_linked_hadron_profile_is_not_replaced(self):
+        with self.state("darwin") as state:
+            original = self.hadron_profile()
+            state.write(".codex/local.toml", original)
+            path = state.dest / ".codex/hadron.config.toml"
+            path.symlink_to("local.toml")
+            state.run("apply")
+            self.assertTrue(path.is_symlink())
+            self.assertEqual(path.read_text(), original)
+
+    def test_inactive_or_unmanaged_hadron_profile_is_unchanged(self):
+        generated = self.hadron_profile()
+        cases = (
+            ("windows", generated),
+            ("darwin", generated.replace('model_provider = "hadron-codex"\n', "")),
+            ("linux", generated.replace('model_provider = "hadron-codex"', 'model_provider = "local"')),
+            ("darwin", generated.replace("# >>> hadron-proxy (codex) >>>\n", "")),
+            ("linux", generated.replace("# <<< hadron-proxy (codex) <<<\n", "")),
+        )
+        for target_os, original in cases:
+            with self.subTest(os=target_os, original=original), self.state(target_os) as state:
+                state.write(".codex/hadron.config.toml", original)
+                state.run("apply")
+                self.assertEqual((state.dest / ".codex/hadron.config.toml").read_text(), original)
 
     def test_new_and_existing_settings_apply_twice_without_duplicate_registration(self):
         for target_os in ("darwin", "linux"):

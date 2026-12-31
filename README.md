@@ -98,6 +98,11 @@ macOS・Linux では `~/.local/bin/ghro`、Windows では PowerShell プロフ�
 macOS・Linux では [外部エージェントの導入手順](home/dot_codex/local-marketplaces/external-agents/README.md)
 に沿って必要なプラグインを登録できます。Windows では Unix のプロセス制御に依存するプラグインを配置しません。
 
+Codex CLI で `Ctrl+G` を押すと、入力中の下書きを外部エディタで編集できます。
+エディタには `VISUAL` の値を使い、未設定の場合は `EDITOR` の値を使います。
+macOS で Gemini が起動する場合は、Chrome の「設定」→「AI イノベーション」→「Gemini in Chrome」で
+起動用の「キーボード ショートカット」だけを消去します。これは端末ごとの設定です。
+
 ### macOS のコマンド出力
 
 Codex では `git status` などをそのまま実行します。Bash の PreToolUse フックは
